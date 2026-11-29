@@ -4,9 +4,9 @@ A dependency injection framework for Java 25 or later that uses no reflection: a
 factory for each bean at compile time, and the injector finds those factories through `ServiceLoader`, on the class
 path and on the module path.
 
-Guide: [imgn-dev.github.io/inject](https://imgn-dev.github.io/inject/). API documentation:
-[latest](https://imgn-dev.github.io/inject/api/latest/), or
-[every released version](https://imgn-dev.github.io/inject/api/).
+Guide: [imgn.dev/inject](https://imgn.dev/inject/). API documentation:
+[latest](https://imgn.dev/inject/api/latest/), or
+[every released version](https://imgn.dev/inject/api/).
 
 ## Artifacts
 
@@ -65,7 +65,7 @@ Greeter greeter = injector.getInstance(Greeter.class);
 
 The processor claims no annotation, so a build compiling with `-Xlint:all -Werror` needs `-Xlint:all,-processing`.
 On the module path, require `be.imgn.inject` and declare the generated factories in `module-info.java`, by hand or
-with `inject-maven-plugin`. The [guide](https://imgn-dev.github.io/inject/) has one page per feature.
+with `inject-maven-plugin`. The [guide](https://imgn.dev/inject/) has one page per feature.
 
 ## License
 

@@ -4,7 +4,7 @@ imgn inject is a dependency injection framework for Java 25 or later that uses
 no reflection: an annotation processor generates a factory for each bean at
 compile time, and the injector finds those factories through `ServiceLoader`,
 on the class path and on the module path. Every class is documented in the
-[API documentation](https://imgn-dev.github.io/inject/api/latest/).
+[API documentation](https://imgn.dev/inject/api/latest/).
 
 ## Artifacts
 

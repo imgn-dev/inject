@@ -13,7 +13,7 @@
     <artifactId>inject-docs</artifactId>
 
     <name>imgn inject docs</name>
-    <description>The guide published at https://imgn-dev.github.io/inject/, and the generator that turns its Markdown into HTML. Not published.</description>
+    <description>The guide published at https://imgn.dev/inject/, and the generator that turns its Markdown into HTML. Not published.</description>
 
     <properties>
         <commonmark.version>0.32.0</commonmark.version>

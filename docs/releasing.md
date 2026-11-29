@@ -21,7 +21,7 @@ GitHub Actions.
 ## Documentation
 
 `.github/workflows/docs.yml` publishes to the `gh-pages` branch, served at
-https://imgn-dev.github.io/inject/:
+https://imgn.dev/inject/:
 
 - `api/<version>/`, the API documentation of each released version, and
   `api/latest/`, a copy of the newest one;
