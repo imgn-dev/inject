@@ -3,7 +3,7 @@
 One section per release, newest first. Within a section, entries are listed in
 the order the changes landed, each referencing its commits.
 
-## Unreleased
+## 0.2.0 — 2026-12-01
 
 - **A guide and API documentation online.** The guide, one page per feature,
   and the API documentation of `inject` and `inject-processor` are published at
