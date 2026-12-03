@@ -235,4 +235,55 @@ class ProvidesTest {
                 .generatedSourceFile("example.$Config$engine$$Factory")
                 .contains("new Config.engine()");
     }
+
+    @Test
+    void privateProvidesMethodIsAnError() {
+        JavaFileObject config = TestCompiler.source("example.Config", """
+                package example;
+
+                import be.imgn.inject.Provides;
+
+                public class Config {
+                    @Provides
+                    private static String hidden() {
+                        return "";
+                    }
+                }
+                """);
+
+        Compilation compilation = javac().withProcessors(new InjectProcessor()).compile(config);
+
+        assertThat(compilation).failed().hadErrorCount(1).hadErrorContaining("@Provides hidden() must not be private.");
+    }
+
+    @Test
+    void privateAssistedProvidesMethodIsAnError() {
+        JavaFileObject config = TestCompiler.source("example.Config", """
+                package example;
+
+                import be.imgn.inject.Assisted;
+                import be.imgn.inject.Provides;
+
+                public class Config {
+                    @Provides
+                    private static Long legacy(@Assisted int id) {
+                        return (long) id;
+                    }
+                }
+                """);
+        JavaFileObject factory = TestCompiler.source("example.ConfigFactory", """
+                package example;
+
+                import be.imgn.inject.AssistedFactory;
+
+                public interface ConfigFactory {
+                    @AssistedFactory(value = Config.class, method = "legacy")
+                    Long create(int id);
+                }
+                """);
+
+        Compilation compilation = javac().withProcessors(new InjectProcessor()).compile(config, factory);
+
+        assertThat(compilation).failed().hadErrorCount(1).hadErrorContaining("@Provides legacy() must not be private.");
+    }
 }

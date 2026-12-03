@@ -62,3 +62,6 @@ public final class Wiring {
   There is no priority order between competing bindings.
 - The host of an instance `@Provides` method must itself be constructible by
   the framework, which makes static methods the simpler default.
+- A `@Provides` method must not be private, and must return a value. A
+  primitive result binds the primitive type: `@Provides int port()` satisfies
+  an `int` injection point, not an `Integer` one.

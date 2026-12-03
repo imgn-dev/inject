@@ -387,6 +387,8 @@ final class GatherStage {
             }
             TypeElement host = enclosingType.get();
             String key = host.getQualifiedName().toString() + "#" + method.getSimpleName();
+            // An invalid assisted recipe is still kept, so that the factory linking it reports no other error
+            boolean valid = models.validateProvides(method);
             if (ModelFactory.isAssisted(method)) {
                 // An assisted @Provides method has no binding of its own: skip factory generation, keep the
                 // recipe for @AssistedFactory link resolution.
@@ -405,7 +407,7 @@ final class GatherStage {
                 }
                 continue;
             }
-            if (!models.validateProvides(method)) {
+            if (!valid) {
                 continue;
             }
             result.add(models.providesModel(method, host));

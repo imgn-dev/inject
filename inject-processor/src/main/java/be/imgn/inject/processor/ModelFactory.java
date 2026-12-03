@@ -320,11 +320,15 @@ final class ModelFactory {
                 method);
     }
 
-    /// Returns whether a `@Provides` method that is not an assisted recipe can have a factory, after reporting each
-    /// reason it cannot.
+    /// Returns whether generated code can call a `@Provides` method, and bind its result when it is not an assisted
+    /// recipe, after reporting each reason it cannot.
     boolean validateProvides(ExecutableElement method) {
         boolean valid = true;
-        if (method.getReturnType().getKind() == TypeKind.VOID) {
+        if (method.getModifiers().contains(Modifier.PRIVATE)) {
+            diagnostics.on(method).error("@Provides " + method.getSimpleName() + "() must not be private.");
+            valid = false;
+        }
+        if (!isAssisted(method) && method.getReturnType().getKind() == TypeKind.VOID) {
             diagnostics
                     .on(method)
                     .error("@Provides " + method.getSimpleName()
