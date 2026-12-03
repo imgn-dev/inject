@@ -296,10 +296,12 @@ final class ModelFactory {
             diagnostics.on(method).error("@Eager requires @Singleton on @Provides " + name + "().");
         }
         TypeName producedErasure = TypeName.of(types.erasure(method.getReturnType()));
+        TypeName producedType =
+                mentionsTypeVariable(method.getReturnType()) ? producedErasure : TypeName.of(method.getReturnType());
         return new ProvidesModel(
                 packageOf(host),
                 ClassName.generatedName(method, "Factory").simpleName(),
-                mentionsTypeVariable(method.getReturnType()) ? producedErasure : TypeName.of(method.getReturnType()),
+                producedType.box(),
                 producedErasure,
                 ClassName.of(host),
                 TypeName.of(instanceType(host)),
@@ -316,6 +318,20 @@ final class ModelFactory {
                 MoreElements.isAnnotatedWith(method, Default.class),
                 eager,
                 method);
+    }
+
+    /// Returns whether a `@Provides` method that is not an assisted recipe can have a factory, after reporting each
+    /// reason it cannot.
+    boolean validateProvides(ExecutableElement method) {
+        boolean valid = true;
+        if (method.getReturnType().getKind() == TypeKind.VOID) {
+            diagnostics
+                    .on(method)
+                    .error("@Provides " + method.getSimpleName()
+                            + "() returns void: it must return the value it binds.");
+            valid = false;
+        }
+        return valid;
     }
 
     boolean validateBean(TypeElement bean) {

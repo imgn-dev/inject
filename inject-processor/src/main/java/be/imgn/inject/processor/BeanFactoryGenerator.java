@@ -321,14 +321,15 @@ final class BeanFactoryGenerator {
 
     /// Adds the constructor of a factory building `type`, whose erasure is `erasure`.
     ///
-    /// The constructor passes the class of `type` to `Factory`. A parameterized type has no class literal, so a
-    /// private helper casts that of its erasure, unchecked. The cast is sound: `Factory` only names and keys that
-    /// class, and casts nothing with it.
+    /// The constructor passes the class of `type` to `Factory`: the class literal of `erasure`, whose type is
+    /// `Class<type>` when `erasure` is `type` itself or the primitive `type` boxes. A parameterized type has no
+    /// class literal, so a private helper casts that of its erasure, unchecked. The cast is sound: `Factory` only
+    /// names and keys that class, and casts nothing with it.
     static void addConstructor(Type.Builder factory, TypeName type, TypeName erasure) {
-        if (type.withoutAnnotations().equals(erasure.withoutAnnotations())) {
+        if (erasure.isPrimitive() || type.withoutAnnotations().equals(erasure.withoutAnnotations())) {
             factory.addMethod(Method.newConstructorBuilder()
                     .addModifiers(Modifier.PUBLIC)
-                    .addStatement("super($T.class)", type)
+                    .addStatement("super($T.class)", erasure)
                     .build());
             return;
         }

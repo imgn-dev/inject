@@ -12,8 +12,8 @@ import org.jspecify.annotations.Nullable;
  *
  * @param packageName the package the factory is emitted into (the host's package)
  * @param factorySimpleName the generated factory's simple name
- * @param producedType the type the method produces, as the factory's type argument: its return type, or the erasure of
- *     a return type that mentions a type variable, which the factory cannot name
+ * @param producedType the type the method produces, as the factory's type argument: its return type, boxed, or the
+ *     erasure of a return type that mentions a type variable, which the factory cannot name
  * @param producedErasure the erasure of the method's return type, named by class literals
  * @param hostType the type declaring the {@code @Provides} method, as its class
  * @param hostInstanceType the host type as generated code names its instance; see {@code ModelFactory.instanceType}

@@ -405,6 +405,9 @@ final class GatherStage {
                 }
                 continue;
             }
+            if (!models.validateProvides(method)) {
+                continue;
+            }
             result.add(models.providesModel(method, host));
             assistedReferences.addAll(toAssistedReferences(method, models.containerDependencies(method)));
         }
