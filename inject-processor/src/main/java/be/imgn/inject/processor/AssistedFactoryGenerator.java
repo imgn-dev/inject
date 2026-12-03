@@ -7,6 +7,7 @@ import be.imgn.gaia.processing.source.JavaFile;
 import be.imgn.gaia.processing.source.Method;
 import be.imgn.gaia.processing.source.ParameterizedTypeName;
 import be.imgn.gaia.processing.source.Type;
+import be.imgn.gaia.processing.source.TypeName;
 import be.imgn.inject.Assisted;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -20,7 +21,9 @@ import javax.lang.model.element.ExecutableElement;
 import javax.lang.model.element.Modifier;
 import javax.lang.model.element.TypeElement;
 import javax.lang.model.element.VariableElement;
+import javax.lang.model.type.DeclaredType;
 import javax.lang.model.util.Elements;
+import javax.lang.model.util.Types;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -39,27 +42,41 @@ final class AssistedFactoryGenerator {
 
     private AssistedFactoryGenerator() {}
 
-    static Generated generate(AssistedFactoryModel model, ModelFactory models, Elements elements) {
+    static Generated generate(AssistedFactoryModel model, ModelFactory models, Elements elements, Types types) {
         TypeElement factoryInterface = model.factoryInterface();
         String packageName =
                 elements.getPackageOf(factoryInterface).getQualifiedName().toString();
         ClassName interfaceType = ClassName.of(factoryInterface);
+        DeclaredType interfaceInstance = models.instanceType(factoryInterface);
         ClassName implType = interfaceType.generatedName("Impl");
         String factorySimpleName = interfaceType.generatedName("Factory").simpleName();
 
-        JavaFile implFile = JavaFile.newBuilder(packageName, implType(model, models, interfaceType, implType))
+        JavaFile implFile = JavaFile.newBuilder(
+                        packageName, implType(model, models, interfaceInstance, implType, types))
                 .build();
         JavaFile factoryFile = JavaFile.newBuilder(
-                        packageName, factoryType(model, models, factorySimpleName, interfaceType, implType, elements))
+                        packageName,
+                        factoryType(
+                                model,
+                                models,
+                                factorySimpleName,
+                                interfaceType,
+                                TypeName.of(interfaceInstance),
+                                implType,
+                                elements))
                 .build();
         return new Generated(implFile, factoryFile);
     }
 
     private static Type implType(
-            AssistedFactoryModel model, ModelFactory models, ClassName interfaceType, ClassName implType) {
+            AssistedFactoryModel model,
+            ModelFactory models,
+            DeclaredType interfaceInstance,
+            ClassName implType,
+            Types types) {
         Type.Builder type = Type.newClassBuilder(implType)
                 .addModifiers(Modifier.PUBLIC, Modifier.FINAL)
-                .addSuperinterface(interfaceType)
+                .addSuperinterface(TypeName.of(interfaceInstance))
                 .addField(CONTEXT, "context", Modifier.PRIVATE, Modifier.FINAL)
                 .addMethod(Method.newConstructorBuilder()
                         .addModifiers(Modifier.PUBLIC)
@@ -67,7 +84,7 @@ final class AssistedFactoryGenerator {
                         .addStatement("this.context = $T.requireNonNull(context, $S)", OBJECTS, "context")
                         .build());
         for (AssistedFactoryMethod method : model.methods()) {
-            type.addMethod(createMethod(method, model.factoryInterface(), models));
+            type.addMethod(createMethod(method, model.factoryInterface(), interfaceInstance, models, types));
         }
         return type.build();
     }
@@ -77,20 +94,18 @@ final class AssistedFactoryGenerator {
             ModelFactory models,
             String factorySimpleName,
             ClassName interfaceType,
+            TypeName interfaceInstanceType,
             ClassName implType,
             Elements elements) {
         TypeElement factoryInterface = model.factoryInterface();
         Type.Builder type = Type.newClassBuilder(factorySimpleName)
                 .addModifiers(Modifier.PUBLIC, Modifier.FINAL)
-                .superclass(ParameterizedTypeName.of(FACTORY, interfaceType))
-                .addMethod(Method.newConstructorBuilder()
-                        .addModifiers(Modifier.PUBLIC)
-                        .addStatement("super($T.class)", interfaceType)
-                        .build())
-                .addMethod(Method.newBuilder("createInstance")
+                .superclass(ParameterizedTypeName.of(FACTORY, interfaceInstanceType));
+        BeanFactoryGenerator.addConstructor(type, interfaceInstanceType, interfaceType);
+        type.addMethod(Method.newBuilder("createInstance")
                         .addAnnotation(Override.class)
                         .addModifiers(Modifier.PROTECTED)
-                        .returns(interfaceType)
+                        .returns(interfaceInstanceType)
                         .addParameter(CONTEXT, "context")
                         .addStatement("return new $T(context)", implType)
                         .build())
@@ -133,8 +148,15 @@ final class AssistedFactoryGenerator {
     }
 
     private static Method createMethod(
-            AssistedFactoryMethod factoryMethod, TypeElement factoryInterface, ModelFactory models) {
-        Method.Builder method = Method.overriding(factoryMethod.method());
+            AssistedFactoryMethod factoryMethod,
+            TypeElement factoryInterface,
+            DeclaredType interfaceInstance,
+            ModelFactory models,
+            Types types) {
+        // Overriding the method as a member of the interface's parameterization replaces its type variables
+        Method.Builder method = interfaceInstance.getTypeArguments().isEmpty()
+                ? Method.overriding(factoryMethod.method())
+                : Method.overriding(factoryMethod.method(), interfaceInstance, types);
         AssistedRecipe recipe = factoryMethod.recipe();
         // The body's locals must not collide with the factory-method parameters it copies; the context is always
         // reached through this.context or the lambda's own parameter, so a parameter named "context" cannot stand in
@@ -152,7 +174,8 @@ final class AssistedFactoryGenerator {
         String returned = product.isEmpty() ? "return this.context.constructed($L)" : "return $L";
         CodeBlock.Builder body = CodeBlock.newBuilder();
         if (providesMethod == null) {
-            constructorBody(body, recipe, arguments, models, unusedName("instance", parameterNames), returned, context);
+            constructorBody(
+                    body, factoryMethod, arguments, models, unusedName("instance", parameterNames), returned, context);
         } else {
             providesBody(
                     body, recipe, providesMethod, arguments, unusedName("host", parameterNames), returned, context);
@@ -186,15 +209,23 @@ final class AssistedFactoryGenerator {
 
     private static void constructorBody(
             CodeBlock.Builder method,
-            AssistedRecipe recipe,
+            AssistedFactoryMethod factoryMethod,
             CodeBlock arguments,
             ModelFactory models,
             String instance,
             String returned,
             CodeBlock context) {
+        AssistedRecipe recipe = factoryMethod.recipe();
         ClassName beanType = ClassName.of(recipe.owner());
         MemberInjection members = models.members(recipe.owner());
-        method.addStatement("$T $N = new $T($L)", beanType, instance, beanType, arguments);
+        TypeName instanceType =
+                models.productInstanceType(recipe, factoryMethod.method().getReturnType());
+        method.addStatement(
+                instanceType instanceof ParameterizedTypeName ? "$T $N = new $T<>($L)" : "$T $N = new $T($L)",
+                instanceType,
+                instance,
+                beanType,
+                arguments);
         // Mirrors Factory.build(): construct, @Inject methods, then fields (@Inject fields before plugin fields, as
         // injectFields emits them).
         for (MethodModel injected : members.methods()) {

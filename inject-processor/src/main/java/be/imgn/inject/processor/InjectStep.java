@@ -89,7 +89,7 @@ final class InjectStep implements Step {
         }
         for (AssistedFactoryModel model : gathered.assistedFactories()) {
             AssistedFactoryGenerator.Generated generated =
-                    AssistedFactoryGenerator.generate(model, modelFactory, context.elements());
+                    AssistedFactoryGenerator.generate(model, modelFactory, context.elements(), context.types());
             write(generated.implFile(), model.factoryInterface());
             write(generated.factoryFile(), model.factoryInterface());
             serviceRegistrar.register(generated.factoryFile().className(), model.factoryInterface());

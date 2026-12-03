@@ -40,10 +40,9 @@ final class BeanFactoryGenerator {
     static JavaFile generate(BeanModel model) {
         Type.Builder type = Type.newClassBuilder(model.factorySimpleName())
                 .addModifiers(Modifier.PUBLIC, Modifier.FINAL)
-                .superclass(ParameterizedTypeName.of(FACTORY, model.beanType()))
-                .addMethod(constructor(model))
-                .addMethod(createInstance(model))
-                .addMethod(annotationMetadata(model));
+                .superclass(ParameterizedTypeName.of(FACTORY, model.instanceType()));
+        addConstructor(type, model.instanceType(), model.beanType());
+        type.addMethod(createInstance(model)).addMethod(annotationMetadata(model));
         if (!model.constructorParameters().isEmpty()) {
             type.addMethod(constructorInjectionPoint(model));
         }
@@ -88,13 +87,6 @@ final class BeanFactoryGenerator {
         }
     }
 
-    private static Method constructor(BeanModel model) {
-        return Method.newConstructorBuilder()
-                .addModifiers(Modifier.PUBLIC)
-                .addStatement("super($T.class)", model.beanType())
-                .build();
-    }
-
     private static Method constructorInjectionPoint(BeanModel model) {
         return Method.newBuilder("constructorInjectionPoint")
                 .addAnnotation(Override.class)
@@ -124,8 +116,12 @@ final class BeanFactoryGenerator {
                 .mapToObj(index -> argument(model.constructorParameters().get(index), "Constructor", index))
                 .collect(CodeBlock.joining(", "));
         InterceptionModel interception = model.interception();
+        // A generic bean is built with the diamond, which infers the type arguments of the factory's type
         CodeBlock construction = interception == null
-                ? CodeBlock.of("new $T($L)", model.beanType(), arguments)
+                ? CodeBlock.of(
+                        model.instanceType() instanceof ParameterizedTypeName ? "new $T<>($L)" : "new $T($L)",
+                        model.beanType(),
+                        arguments)
                 : CodeBlock.of(
                         "new $L(context$L)",
                         interception.proxySimpleName(),
@@ -133,7 +129,7 @@ final class BeanFactoryGenerator {
         return Method.newBuilder("createInstance")
                 .addAnnotation(Override.class)
                 .addModifiers(Modifier.PROTECTED)
-                .returns(model.beanType())
+                .returns(model.instanceType())
                 .addParameter(CONTEXT, "context")
                 .addStatement("return $L", construction)
                 .build();
@@ -155,7 +151,7 @@ final class BeanFactoryGenerator {
                 .addAnnotation(Override.class)
                 .addModifiers(Modifier.PROTECTED)
                 .returns(PrimitiveTypeName.VOID)
-                .addParameter(model.beanType(), "instance")
+                .addParameter(model.instanceType(), "instance")
                 .addParameter(CONTEXT, "context");
         for (int index = 0; index < model.fields().size(); index++) {
             FieldModel field = model.fields().get(index);
@@ -193,7 +189,7 @@ final class BeanFactoryGenerator {
                 .addAnnotation(Override.class)
                 .addModifiers(Modifier.PROTECTED)
                 .returns(PrimitiveTypeName.VOID)
-                .addParameter(model.beanType(), "instance")
+                .addParameter(model.instanceType(), "instance")
                 .addParameter(CONTEXT, "context");
         for (int index = 0; index < model.methods().size(); index++) {
             int methodIndex = index;
@@ -259,7 +255,7 @@ final class BeanFactoryGenerator {
                 .addAnnotation(Override.class)
                 .addModifiers(Modifier.PROTECTED)
                 .returns(PrimitiveTypeName.VOID)
-                .addParameter(model.beanType(), "instance")
+                .addParameter(model.instanceType(), "instance")
                 .addStatement("instance.$L()", model.postConstruct())
                 .build();
     }
@@ -269,7 +265,7 @@ final class BeanFactoryGenerator {
                 .addAnnotation(Override.class)
                 .addModifiers(Modifier.PROTECTED)
                 .returns(PrimitiveTypeName.VOID)
-                .addParameter(model.beanType(), "instance")
+                .addParameter(model.instanceType(), "instance")
                 .addStatement("instance.$L()", model.preDestroy())
                 .build();
     }

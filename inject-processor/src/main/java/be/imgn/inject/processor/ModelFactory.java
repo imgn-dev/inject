@@ -51,6 +51,7 @@ import javax.lang.model.element.ElementKind;
 import javax.lang.model.element.ExecutableElement;
 import javax.lang.model.element.Modifier;
 import javax.lang.model.element.TypeElement;
+import javax.lang.model.element.TypeParameterElement;
 import javax.lang.model.element.VariableElement;
 import javax.lang.model.type.DeclaredType;
 import javax.lang.model.type.TypeKind;
@@ -145,6 +146,7 @@ final class ModelFactory {
                 packageOf(bean),
                 ClassName.of(bean).generatedName("Factory").simpleName(),
                 ClassName.of(bean),
+                TypeName.of(instanceType(bean)),
                 constructorParameters,
                 Annotations.metadata(inheritedScope, constructorSites, elements),
                 Annotations.metadata(inheritedScope, List.of(bean), elements),
@@ -241,6 +243,7 @@ final class ModelFactory {
                 packageOf(type),
                 ClassName.of(type).generatedName("Factory").simpleName(),
                 ClassName.of(type),
+                TypeName.of(instanceType(type)),
                 List.of(),
                 Annotations.metadata(inheritedScope, List.of(type), elements),
                 Annotations.metadata(inheritedScope, List.of(type), elements),
@@ -299,6 +302,7 @@ final class ModelFactory {
                 mentionsTypeVariable(method.getReturnType()) ? producedErasure : TypeName.of(method.getReturnType()),
                 producedErasure,
                 ClassName.of(host),
+                TypeName.of(instanceType(host)),
                 name,
                 method.getModifiers().contains(Modifier.STATIC),
                 parameters(method, host, types, elements, packageOf(host)),
@@ -1348,6 +1352,74 @@ final class ModelFactory {
     private static TypeName typeArgument(TypeMirror dependency, TypeMirror erasure) {
         boolean nameable = dependency.getKind() != TypeKind.WILDCARD && !mentionsTypeVariable(dependency);
         return TypeName.of(nameable ? dependency : erasure).box();
+    }
+
+    /// Returns the type generated code names an instance of `type` by: `type` itself when it is not generic, and
+    /// otherwise its parameterization by the bounds of its type parameters.
+    ///
+    /// Generated code resolves a dependency whose type is a type variable by its erasure, the variable's bound, so
+    /// that parameterization takes such dependencies without unchecked operations. A type parameter with several
+    /// bounds, or with one that mentions a type variable, has no such type argument: the raw type is returned then,
+    /// as it is for a type nested in a generic type.
+    DeclaredType instanceType(TypeElement type) {
+        Types types = context.types();
+        DeclaredType raw = MoreTypes.asDeclared(types.erasure(type.asType()));
+        TypeMirror enclosing = MoreTypes.asDeclared(type.asType()).getEnclosingType();
+        if (type.getTypeParameters().isEmpty()
+                || (enclosing.getKind() == TypeKind.DECLARED
+                        && !MoreTypes.asDeclared(enclosing).getTypeArguments().isEmpty())) {
+            return raw;
+        }
+        List<TypeMirror> arguments = new ArrayList<>();
+        for (TypeParameterElement parameter : type.getTypeParameters()) {
+            List<? extends TypeMirror> bounds = parameter.getBounds();
+            if (bounds.size() != 1 || mentionsTypeVariable(bounds.get(0))) {
+                return raw;
+            }
+            arguments.add(bounds.get(0));
+        }
+        return types.getDeclaredType(type, arguments.toArray(TypeMirror[]::new));
+    }
+
+    /// Returns the type generated code names the product of an assisted constructor `recipe` by, given the type
+    /// `returned` by the factory method: the owner's [instance type][#instanceType] when the method can return
+    /// it, or else `returned` itself when it parameterizes the owner and no container dependency of the product
+    /// mentions a type variable, and the owner's raw type otherwise.
+    ///
+    /// Such a dependency is resolved by its erasure, which a parameterization other than the instance type does
+    /// not take without unchecked operations.
+    TypeName productInstanceType(AssistedRecipe recipe, TypeMirror returned) {
+        TypeElement owner = recipe.owner();
+        DeclaredType instance = instanceType(owner);
+        if (context.types().isAssignable(instance, returned)) {
+            return TypeName.of(instance);
+        }
+        boolean parameterizesOwner = returned.getKind() == TypeKind.DECLARED
+                && MoreTypes.asDeclared(returned).asElement().equals(owner)
+                && !mentionsTypeVariable(returned);
+        return parameterizesOwner && !injectsTypeVariable(recipe) ? TypeName.of(returned) : ClassName.of(owner);
+    }
+
+    /// Returns whether a container dependency of `recipe`'s product, a parameter of the recipe that is not assisted
+    /// or an injected member of its owner, mentions a type variable.
+    private static boolean injectsTypeVariable(AssistedRecipe recipe) {
+        List<TypeMirror> dependencies = new ArrayList<>();
+        recipe.executable().getParameters().stream()
+                .filter(parameter -> !MoreElements.isAnnotatedWith(parameter, Assisted.class))
+                .forEach(parameter -> dependencies.add(parameter.asType()));
+        for (Element enclosed : recipe.owner().getEnclosedElements()) {
+            if (!MoreElements.isAnnotatedWith(enclosed, Inject.class)) {
+                continue;
+            }
+            if (enclosed.getKind() == ElementKind.FIELD) {
+                dependencies.add(enclosed.asType());
+            } else if (enclosed.getKind() == ElementKind.METHOD) {
+                MoreElements.asExecutable(enclosed)
+                        .getParameters()
+                        .forEach(parameter -> dependencies.add(parameter.asType()));
+            }
+        }
+        return dependencies.stream().anyMatch(ModelFactory::mentionsTypeVariable);
     }
 
     /** {@return whether {@code type} is, or has among its type arguments or components, a type variable} */

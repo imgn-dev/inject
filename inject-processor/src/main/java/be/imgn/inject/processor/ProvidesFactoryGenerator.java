@@ -107,8 +107,8 @@ final class ProvidesFactoryGenerator {
         } else {
             builder.addStatement(
                             "$T host = this.<$T>getInstanceForConstructor(0, $T.class, context)",
-                            model.hostType(),
-                            model.hostType(),
+                            model.hostInstanceType(),
+                            model.hostInstanceType(),
                             model.hostType())
                     .addStatement("return host.$L($L)", model.methodName(), arguments);
         }

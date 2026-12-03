@@ -15,7 +15,8 @@ import org.jspecify.annotations.Nullable;
  * @param producedType the type the method produces, as the factory's type argument: its return type, or the erasure of
  *     a return type that mentions a type variable, which the factory cannot name
  * @param producedErasure the erasure of the method's return type, named by class literals
- * @param hostType the type declaring the {@code @Provides} method
+ * @param hostType the type declaring the {@code @Provides} method, as its class
+ * @param hostInstanceType the host type as generated code names its instance; see {@code ModelFactory.instanceType}
  * @param methodName the {@code @Provides} method name
  * @param isStatic whether the method is static
  * @param methodParameters the method's parameters, in order
@@ -39,6 +40,7 @@ record ProvidesModel(
         TypeName producedType,
         TypeName producedErasure,
         ClassName hostType,
+        TypeName hostInstanceType,
         String methodName,
         boolean isStatic,
         List<ParameterModel> methodParameters,

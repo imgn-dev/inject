@@ -12,7 +12,8 @@ import org.jspecify.annotations.Nullable;
  *
  * @param packageName the package the factory is emitted into (the bean's package)
  * @param factorySimpleName the generated factory's simple name
- * @param beanType the bean type the factory builds
+ * @param beanType the bean type the factory builds, as its class
+ * @param instanceType the bean type as the factory's type argument; see {@code ModelFactory.instanceType}
  * @param constructorParameters the injectable constructor's parameters, in order (empty for a no-arg constructor)
  * @param constructorMetadata an {@code AnnotationMetadata} expression for the constructor's framework-related
  *     annotations, including those on the bean type
@@ -38,6 +39,7 @@ record BeanModel(
         String packageName,
         String factorySimpleName,
         ClassName beanType,
+        TypeName instanceType,
         List<ParameterModel> constructorParameters,
         CodeBlock constructorMetadata,
         CodeBlock definitionMetadata,
