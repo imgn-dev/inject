@@ -1,5 +1,6 @@
 package be.imgn.inject.processor;
 
+import be.imgn.gaia.processing.source.Annotation;
 import be.imgn.gaia.processing.source.ClassName;
 import be.imgn.gaia.processing.source.CodeBlock;
 import be.imgn.gaia.processing.source.JavaFile;
@@ -28,6 +29,7 @@ final class BeanFactoryGenerator {
     private static final ClassName LIST = ClassName.of("java.util", "List");
     private static final ClassName OPTIONAL = ClassName.of("java.util", "Optional");
     private static final ClassName CLASS = ClassName.of("java.lang", "Class");
+    private static final TypeName WILDCARD_CLASS = ParameterizedTypeName.of(CLASS, WildcardTypeName.unbounded());
     private static final ClassName ANNOTATION = ClassName.of("java.lang.annotation", "Annotation");
     private static final ClassName CONTRIBUTION = ClassName.of("be.imgn.inject.context", "Contribution");
     private static final ClassName TYPES = ClassName.of("be.imgn.inject", "Types");
@@ -319,6 +321,38 @@ final class BeanFactoryGenerator {
                 ? pluginInitializer
                 : resolveMethod(
                         parameter.isProvider(), parameter.typeArgument(), parameter.erasure(), methodIndex, paramIndex);
+    }
+
+    /// Adds the constructor of a factory building `type`, whose erasure is `erasure`.
+    ///
+    /// The constructor passes the class of `type` to `Factory`. A parameterized type has no class literal, so a
+    /// private helper casts that of its erasure, unchecked. The cast is sound: `Factory` only names and keys that
+    /// class, and casts nothing with it.
+    static void addConstructor(Type.Builder factory, TypeName type, TypeName erasure) {
+        if (type.withoutAnnotations().equals(erasure.withoutAnnotations())) {
+            factory.addMethod(Method.newConstructorBuilder()
+                    .addModifiers(Modifier.PUBLIC)
+                    .addStatement("super($T.class)", type)
+                    .build());
+            return;
+        }
+        factory.addMethod(Method.newConstructorBuilder()
+                        .addModifiers(Modifier.PUBLIC)
+                        .addStatement("super(typeClass())")
+                        .build())
+                .addMethod(Method.newBuilder("typeClass")
+                        .addAnnotation(Annotation.newBuilder(SuppressWarnings.class)
+                                .addMember("value", "$S", "unchecked")
+                                .build())
+                        .addModifiers(Modifier.PRIVATE, Modifier.STATIC)
+                        .returns(ParameterizedTypeName.of(CLASS, type))
+                        .addComment("$T has no class literal: Factory only names and keys this class", type)
+                        .addStatement(
+                                "return ($T) ($T) $T.class",
+                                ParameterizedTypeName.of(CLASS, type),
+                                WILDCARD_CLASS,
+                                erasure)
+                        .build());
     }
 
     /**

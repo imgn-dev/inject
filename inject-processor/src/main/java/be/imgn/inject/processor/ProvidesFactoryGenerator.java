@@ -35,10 +35,9 @@ final class ProvidesFactoryGenerator {
     static JavaFile generate(ProvidesModel model) {
         Type.Builder type = Type.newClassBuilder(model.factorySimpleName())
                 .addModifiers(Modifier.PUBLIC, Modifier.FINAL)
-                .superclass(ParameterizedTypeName.of(FACTORY, model.producedType()))
-                .addMethod(constructor(model))
-                .addMethod(createInstance(model))
-                .addMethod(annotationMetadata(model));
+                .superclass(ParameterizedTypeName.of(FACTORY, model.producedType()));
+        BeanFactoryGenerator.addConstructor(type, model.producedType(), model.producedErasure());
+        type.addMethod(createInstance(model)).addMethod(annotationMetadata(model));
         if (!model.isStatic() || !model.methodParameters().isEmpty()) {
             type.addMethod(constructorInjectionPoint(model));
         }
@@ -59,13 +58,6 @@ final class ProvidesFactoryGenerator {
             type.addMethod(isEagerMethod());
         }
         return JavaFile.newBuilder(model.packageName(), type.build()).build();
-    }
-
-    private static Method constructor(ProvidesModel model) {
-        return Method.newConstructorBuilder()
-                .addModifiers(Modifier.PUBLIC)
-                .addStatement("super($T.class)", model.producedType())
-                .build();
     }
 
     private static Method annotationMetadata(ProvidesModel model) {

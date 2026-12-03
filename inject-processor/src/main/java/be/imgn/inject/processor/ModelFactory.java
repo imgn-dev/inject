@@ -292,10 +292,12 @@ final class ModelFactory {
         if (eager && !Annotations.scope(method).map(ModelFactory::isSingleton).orElse(false)) {
             diagnostics.on(method).error("@Eager requires @Singleton on @Provides " + name + "().");
         }
+        TypeName producedErasure = TypeName.of(types.erasure(method.getReturnType()));
         return new ProvidesModel(
                 packageOf(host),
                 ClassName.generatedName(method, "Factory").simpleName(),
-                TypeName.of(types.erasure(method.getReturnType())),
+                mentionsTypeVariable(method.getReturnType()) ? producedErasure : TypeName.of(method.getReturnType()),
+                producedErasure,
                 ClassName.of(host),
                 name,
                 method.getModifiers().contains(Modifier.STATIC),

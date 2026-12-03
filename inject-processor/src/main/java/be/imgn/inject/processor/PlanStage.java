@@ -176,7 +176,7 @@ final class PlanStage {
         Set<TypeName> supplied = new HashSet<>();
         for (ProvidesModel provides : gathered.provides()) {
             if (provides.contribution() == null) {
-                supplied.add(raw(provides.producedType()));
+                supplied.add(provides.producedErasure());
                 provides.exposedTypes().forEach(type -> supplied.add(raw(type)));
             }
         }
