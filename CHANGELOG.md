@@ -3,6 +3,17 @@
 One section per release, newest first. Within a section, entries are listed in
 the order the changes landed, each referencing its commits.
 
+## Unreleased
+
+- **Per-injector condition properties.** `Injector.builder()` gains
+  `property(name, value)` and `properties(map)`. Conditions such as
+  `@ConditionalOnProperty` read the injector's own properties first, then the
+  system property of the same name, so two injectors in one JVM can differ by
+  condition and tests no longer need to set system properties. The new
+  `DefaultContext(overrides, properties)` constructor does the same for a
+  context built directly.
+  ([451a5a1](https://github.com/imgn-dev/inject/commit/451a5a1))
+
 ## 0.2.0 — 2026-12-01
 
 - **A guide and API documentation online.** The guide, one page per feature,
