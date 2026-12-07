@@ -29,13 +29,33 @@ public final class PremiumFeature {
 // property unset: the bean does not exist
 Injector.create().getBeanDefinition(Key.of(PremiumFeature.class)); // Optional.empty()
 
-System.setProperty("examples.premium", "true");
-Injector.create().getInstance(PremiumFeature.class); // resolves
+Injector.builder()
+        .property("examples.premium", "true")
+        .build()
+        .getInstance(PremiumFeature.class); // resolves
 ```
 
 Its attributes: `value` names the property, `havingValue` is the required
 value (empty means "any value"), and `matchIfMissing` makes an absent property
-count as a match. Properties are read from system properties.
+count as a match.
+
+### Where properties come from
+
+A condition reads the injector's own property first, set with
+`Injector.builder().property(name, value)` or `.properties(map)`, and falls
+back to the system property of the same name. `Injector.create()` has no
+properties of its own, so it reads system properties only:
+
+```java
+System.setProperty("examples.premium", "true");
+Injector.create().getInstance(PremiumFeature.class); // resolves
+```
+
+Because an injector's properties are its own, two injectors in one JVM can
+differ by condition, a client and a server for instance, and tests that vary a
+property need not change global state. A later value for the same name
+replaces an earlier one. A [child injector](child-injectors.md) evaluates no
+conditions, so it has no properties.
 
 ### Custom conditions
 

@@ -3,8 +3,8 @@ package be.imgn.inject.context;
 import java.util.Optional;
 
 /**
- * The environment a {@link Condition} evaluates against. Kept deliberately small: today it exposes properties, sourced
- * from the container's system properties by default.
+ * The environment a {@link Condition} evaluates against. Kept deliberately small: today it exposes properties, the
+ * injector's own properties first ({@code Injector.Builder.property}), then system properties.
  */
 @FunctionalInterface
 public interface ConditionContext {

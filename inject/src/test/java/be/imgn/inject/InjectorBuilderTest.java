@@ -3,6 +3,8 @@ package be.imgn.inject;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatNullPointerException;
 
+import java.util.HashMap;
+import java.util.Map;
 import org.junit.jupiter.api.Test;
 
 class InjectorBuilderTest {
@@ -35,5 +37,41 @@ class InjectorBuilderTest {
     @SuppressWarnings("NullAway")
     void builderRejectsNulls() {
         assertThatNullPointerException().isThrownBy(() -> Injector.builder().bind(String.class, null));
+    }
+
+    @Test
+    @SuppressWarnings("NullAway")
+    void propertyRejectsNulls() {
+        assertThatNullPointerException()
+                .isThrownBy(() -> Injector.builder().property(null, "value"))
+                .withMessage("name");
+        assertThatNullPointerException()
+                .isThrownBy(() -> Injector.builder().property("name", null))
+                .withMessage("value");
+    }
+
+    @Test
+    @SuppressWarnings("NullAway")
+    void propertiesRejectsNulls() {
+        var nullName = new HashMap<String, String>();
+        nullName.put(null, "value");
+        var nullValue = new HashMap<String, String>();
+        nullValue.put("name", null);
+        assertThatNullPointerException()
+                .isThrownBy(() -> Injector.builder().properties(null))
+                .withMessage("entries");
+        assertThatNullPointerException()
+                .isThrownBy(() -> Injector.builder().properties(nullName))
+                .withMessage("property name");
+        assertThatNullPointerException()
+                .isThrownBy(() -> Injector.builder().properties(nullValue))
+                .withMessage("property value");
+    }
+
+    @Test
+    void propertiesReturnTheBuilder() {
+        Injector.Builder builder = Injector.builder();
+        assertThat(builder.property("a", "1")).isSameAs(builder);
+        assertThat(builder.properties(Map.of("b", "2"))).isSameAs(builder);
     }
 }

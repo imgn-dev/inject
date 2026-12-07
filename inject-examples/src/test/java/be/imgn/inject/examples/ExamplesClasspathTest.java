@@ -10,6 +10,7 @@ import be.imgn.inject.ScopingAnnotation;
 import be.imgn.inject.Singleton;
 import be.imgn.inject.UnsatisfiedDependencyException;
 import be.imgn.inject.context.BeanDefinition;
+import java.util.Map;
 import org.junit.jupiter.api.Test;
 
 class ExamplesClasspathTest {
@@ -66,17 +67,65 @@ class ExamplesClasspathTest {
     }
 
     @Test
-    void conditionalBeanFollowsTheProperty() {
+    void conditionalBeanFollowsTheInjectorsProperty() {
         // absent by default
         assertThat(Injector.create().getBeanDefinition(Key.of(PremiumFeature.class)))
                 .isEmpty();
 
+        Injector premium =
+                Injector.builder().property("examples.premium", "true").build();
+        assertThat(premium.getInstance(PremiumFeature.class)).isNotNull();
+    }
+
+    @Test
+    void twoInjectorsInOneJvmDifferByTheirProperties() {
+        Injector premium =
+                Injector.builder().property("examples.premium", "true").build();
+        Injector basic = Injector.builder().build();
+        assertThat(premium.getBeanDefinition(Key.of(PremiumFeature.class))).isPresent();
+        assertThat(basic.getBeanDefinition(Key.of(PremiumFeature.class))).isEmpty();
+    }
+
+    @Test
+    void theInjectorsPropertyWinsOverTheSystemProperty() {
         System.setProperty("examples.premium", "true");
         try {
-            assertThat(Injector.create().getInstance(PremiumFeature.class)).isNotNull();
+            Injector injector =
+                    Injector.builder().property("examples.premium", "false").build();
+            assertThat(injector.getBeanDefinition(Key.of(PremiumFeature.class))).isEmpty();
         } finally {
             System.clearProperty("examples.premium");
         }
+    }
+
+    @Test
+    void aPropertyTheInjectorLacksFallsBackToTheSystemProperty() {
+        System.setProperty("examples.premium", "true");
+        try {
+            Injector injector =
+                    Injector.builder().property("examples.metering", "true").build();
+            assertThat(injector.getBeanDefinition(Key.of(PremiumFeature.class))).isPresent();
+        } finally {
+            System.clearProperty("examples.premium");
+        }
+    }
+
+    @Test
+    void aLaterPropertyReplacesAnEarlierOne() {
+        Injector injector = Injector.builder()
+                .property("examples.premium", "true")
+                .property("examples.premium", "false")
+                .build();
+        assertThat(injector.getBeanDefinition(Key.of(PremiumFeature.class))).isEmpty();
+    }
+
+    @Test
+    void propertiesSetSeveralAtOnce() {
+        Injector injector = Injector.builder()
+                .properties(Map.of("examples.premium", "true", "examples.metering", "true"))
+                .build();
+        assertThat(injector.getBeanDefinition(Key.of(PremiumFeature.class))).isPresent();
+        assertThat(injector.getInstance(UsageTracker.class).describe()).isEqualTo("metered");
     }
 
     @Test

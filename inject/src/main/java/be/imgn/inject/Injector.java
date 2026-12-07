@@ -169,9 +169,14 @@ public interface Injector extends AutoCloseable {
      * Builds an {@link Injector} that overlays explicit instance bindings on top of the discovered graph. An override
      * replaces any discovered binding for the same key, including where that key is an injected dependency of another
      * bean, which makes it a convenient seam for substituting fakes in tests.
+     *
+     * <p>The builder also holds the injector's own properties, which its conditions read before system properties (see
+     * {@link ConditionalOnProperty}). Two injectors in one JVM can so differ by condition without changing global
+     * state.
      */
     final class Builder {
         private final Map<Key<?>, Provider<?>> overrides = new HashMap<>();
+        private final Map<String, String> properties = new HashMap<>();
 
         private Builder() {}
 
@@ -232,9 +237,47 @@ public interface Injector extends AutoCloseable {
         }
 
         /**
-         * Returns a new injector applying the configured overrides.
+         * Returns this builder, setting property {@code name} to {@code value} for this injector's conditions. A
+         * condition reads the injector's property first and falls back to the system property of the same name; a later
+         * value for the same name replaces an earlier one.
          *
-         * @return a new injector applying the configured overrides
+         * @param name the property name
+         * @param value the property value
+         * @return this builder, setting property {@code name} to {@code value} for this injector's conditions
+         * @throws NullPointerException if {@code name} or {@code value} is {@code null}
+         * @since 0.2.1
+         */
+        public Builder property(String name, String value) {
+            Objects.requireNonNull(name, "name");
+            Objects.requireNonNull(value, "value");
+            properties.put(name, value);
+            return this;
+        }
+
+        /**
+         * Returns this builder, setting every entry of {@code entries} as a property of this injector, as
+         * {@link #property(String, String)} does for each entry.
+         *
+         * @param entries the properties to set, by name
+         * @return this builder, setting every entry of {@code entries} as a property of this injector
+         * @throws NullPointerException if {@code entries}, or any of its names or values, is {@code null}; no property
+         *     is set then
+         * @since 0.2.1
+         */
+        public Builder properties(Map<String, String> entries) {
+            Objects.requireNonNull(entries, "entries");
+            entries.forEach((name, value) -> {
+                Objects.requireNonNull(name, "property name");
+                Objects.requireNonNull(value, "property value");
+            });
+            properties.putAll(entries);
+            return this;
+        }
+
+        /**
+         * Returns a new injector applying the configured overrides and properties.
+         *
+         * @return a new injector applying the configured overrides and properties
          * @throws UnsatisfiedDependencyException if a bean depends on a key that neither a discovered factory nor an
          *     override binds; the message lists every such dependency. The dependencies of a bean of a child-local
          *     scope are checked when a child hosting that scope is built instead.
@@ -242,7 +285,7 @@ public interface Injector extends AutoCloseable {
          *     once the singletons already built are destroyed
          */
         public Injector build() {
-            DefaultContext context = new DefaultContext(Map.copyOf(overrides));
+            DefaultContext context = new DefaultContext(Map.copyOf(overrides), Map.copyOf(properties));
             DefaultInjector injector = new DefaultInjector(context);
             context.setInjector(injector);
             return injector;

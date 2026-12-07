@@ -14,7 +14,8 @@ import java.lang.annotation.Target;
  *   <li>{@link #havingValue()} is set — matches only when the property equals it.
  * </ul>
  *
- * <p>Properties come from the container's condition context (system properties by default).
+ * <p>Properties come from the container's condition context: the injector's own properties first
+ * ({@link Injector.Builder#property(String, String)}), then system properties.
  */
 @ConditioningAnnotation
 @Retention(RetentionPolicy.RUNTIME)

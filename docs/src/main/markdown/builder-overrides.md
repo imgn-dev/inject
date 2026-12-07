@@ -30,6 +30,9 @@ rebuilds the discovered bean an override replaced.
 
 - `bind(...)` — a fixed instance, returned for every resolution.
 - `bindProvider(...)` — a provider consulted on every resolution.
+- `property(...)` and `properties(...)` — the injector's own properties, read
+  by [conditions](conditional-beans.md#where-properties-come-from) before system
+  properties. A child builder has none, since a child evaluates no conditions.
 
 A binding does not need a discovered binding to replace: it also supplies a
 dependency nothing else binds, such as a configuration record built in `main`.

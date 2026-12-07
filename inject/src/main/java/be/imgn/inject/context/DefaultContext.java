@@ -70,18 +70,42 @@ public final class DefaultContext implements Context {
     private volatile @Nullable List<ConstructionListener> listeners;
     private volatile boolean closed;
 
-    /** Creates a context loaded from all registered {@code Factory}, {@code Scope}, and {@code Condition} services. */
+    /**
+     * Creates a context loaded from all registered {@code Factory}, {@code Scope}, and {@code Condition} services. Its
+     * conditions read system properties.
+     */
     public DefaultContext() {
-        this(loadFactories(), loadScopes(), loadConditions(), systemProperties(), Map.of());
+        this(Map.of());
     }
 
     /**
-     * Creates a context loaded from all registered services, with {@code overrides} shadowing discovered bindings.
+     * Creates a context loaded from all registered services, with {@code overrides} shadowing discovered bindings. Its
+     * conditions read system properties.
      *
      * @param overrides providers that replace any discovered binding for the same key; primarily a test seam
      */
     public DefaultContext(Map<Key<?>, Provider<?>> overrides) {
-        this(loadFactories(), loadScopes(), loadConditions(), systemProperties(), overrides);
+        this(overrides, Map.of());
+    }
+
+    /**
+     * Creates a context loaded from all registered services, with {@code overrides} shadowing discovered bindings and
+     * its own {@code properties} for its conditions. A condition reads a property from {@code properties} first and
+     * falls back to the system property of the same name.
+     *
+     * @param overrides providers that replace any discovered binding for the same key; primarily a test seam
+     * @param properties this context's own properties, by name
+     * @throws NullPointerException if {@code overrides} or {@code properties}, or any name or value of
+     *     {@code properties}, is {@code null}
+     * @since 0.2.1
+     */
+    public DefaultContext(Map<Key<?>, Provider<?>> overrides, Map<String, String> properties) {
+        this(
+                loadFactories(),
+                loadScopes(),
+                loadConditions(),
+                propertiesThenSystem(Map.copyOf(properties)),
+                Objects.requireNonNull(overrides, "overrides"));
     }
 
     DefaultContext(Iterable<Factory<?>> factories, Iterable<Scope> scopes) {
@@ -483,8 +507,10 @@ public final class DefaultContext implements Context {
         return conditions;
     }
 
-    private static ConditionContext systemProperties() {
-        return name -> Optional.ofNullable(System.getProperty(name));
+    // Reads `properties` first, then the system property of the same name.
+    static ConditionContext propertiesThenSystem(Map<String, String> properties) {
+        return name ->
+                Optional.ofNullable(properties.get(name)).or(() -> Optional.ofNullable(System.getProperty(name)));
     }
 
     private <T> Provider<T> wrap(Factory<T> factory, Map<Class<? extends Annotation>, Scope> scopes) {

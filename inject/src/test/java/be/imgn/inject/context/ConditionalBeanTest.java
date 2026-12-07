@@ -2,6 +2,7 @@ package be.imgn.inject.context;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatExceptionOfType;
+import static org.assertj.core.api.Assertions.assertThatNullPointerException;
 
 import be.imgn.inject.ConditionResolutionException;
 import be.imgn.inject.ConditionalOnProperty;
@@ -9,6 +10,7 @@ import be.imgn.inject.ConditioningAnnotation;
 import be.imgn.inject.Key;
 import be.imgn.inject.UnsatisfiedDependencyException;
 import java.lang.annotation.Annotation;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -79,6 +81,47 @@ class ConditionalBeanTest {
                 .withMessageContaining("Duplicate condition for @ConditionalOnProperty")
                 .withMessageContaining(OnPropertyCondition.class.getName())
                 .withMessageContaining(AlwaysMatchingCondition.class.getName());
+    }
+
+    @Test
+    void aContextsOwnPropertyIsReadBeforeTheSystemProperty() {
+        String name = "inject.test.condition.own";
+        System.setProperty(name, "system");
+        try {
+            assertThat(DefaultContext.propertiesThenSystem(Map.of(name, "own")).property(name))
+                    .contains("own");
+        } finally {
+            System.clearProperty(name);
+        }
+    }
+
+    @Test
+    void aMissingOwnPropertyFallsBackToTheSystemProperty() {
+        String name = "inject.test.condition.fallback";
+        System.setProperty(name, "system");
+        try {
+            assertThat(DefaultContext.propertiesThenSystem(Map.of("other", "own"))
+                            .property(name))
+                    .contains("system");
+        } finally {
+            System.clearProperty(name);
+        }
+    }
+
+    @Test
+    void aPropertySetNowhereIsEmpty() {
+        assertThat(DefaultContext.propertiesThenSystem(Map.of()).property("inject.test.condition.nowhere"))
+                .isEmpty();
+    }
+
+    @Test
+    @SuppressWarnings("NullAway")
+    void theConstructorWithPropertiesRejectsNulls() {
+        var withNullValue = new HashMap<String, String>();
+        withNullValue.put("name", null);
+        assertThatNullPointerException().isThrownBy(() -> new DefaultContext(Map.of(), null));
+        assertThatNullPointerException().isThrownBy(() -> new DefaultContext(null, Map.of()));
+        assertThatNullPointerException().isThrownBy(() -> new DefaultContext(Map.of(), withNullValue));
     }
 
     /** A factory for {@code String} carrying a definition-level conditioning annotation. */
