@@ -60,6 +60,7 @@ loadScripts(document, 'script');</script>
 <ol class="toc-list">
 <li><a href="#%3Cinit%3E()" tabindex="0">DefaultContext()</a></li>
 <li><a href="#%3Cinit%3E(java.util.Map)" tabindex="0">DefaultContext(Map)</a></li>
+<li><a href="#%3Cinit%3E(java.util.Map,java.util.Map)" tabindex="0">DefaultContext(Map, Map)</a></li>
 </ol>
 </li>
 <li><a href="#method-detail" tabindex="0">Method Details</a>
@@ -125,6 +126,12 @@ construction, which is what lets <code>Key.of(Injector.class)</code> resolve, an
 <div class="col-constructor-name odd-row-color"><code><a href="#%3Cinit%3E(java.util.Map)" class="member-name-link">DefaultContext</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Map.html" title="class or interface in java.util" class="external-link">Map</a>&lt;<a href="../Key.html" title="class in be.imgn.inject">Key</a>&lt;?&gt;, <a href="../Provider.html" title="interface in be.imgn.inject">Provider</a>&lt;?&gt;&gt;&nbsp;overrides)</code></div>
 <div class="col-last odd-row-color">
 <div class="block">Creates a context loaded from all registered services, with <code>overrides</code> shadowing discovered bindings.</div>
+</div>
+<div class="col-constructor-name even-row-color"><code><a href="#%3Cinit%3E(java.util.Map,java.util.Map)" class="member-name-link">DefaultContext</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Map.html" title="class or interface in java.util" class="external-link">Map</a>&lt;<a href="../Key.html" title="class in be.imgn.inject">Key</a>&lt;?&gt;, <a href="../Provider.html" title="interface in be.imgn.inject">Provider</a>&lt;?&gt;&gt;&nbsp;overrides,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Map.html" title="class or interface in java.util" class="external-link">Map</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>,<wbr><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&gt;&nbsp;properties)</code></div>
+<div class="col-last even-row-color">
+<div class="block">Creates a context loaded from all registered services, with <code>overrides</code> shadowing discovered bindings and
+its own <code>properties</code> for its conditions.</div>
 </div>
 </div>
 </section>
@@ -207,7 +214,8 @@ context.</div>
 <h3>DefaultContext</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="element-name">DefaultContext</span>()</div>
-<div class="block">Creates a context loaded from all registered <code>Factory</code>, <code>Scope</code>, and <code>Condition</code> services.</div>
+<div class="block">Creates a context loaded from all registered <code>Factory</code>, <code>Scope</code>, and <code>Condition</code> services. Its
+conditions read system properties.</div>
 </div>
 </section>
 </li>
@@ -216,10 +224,33 @@ context.</div>
 <h3>DefaultContext</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="element-name">DefaultContext</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Map.html" title="class or interface in java.util" class="external-link">Map</a>&lt;<a href="../Key.html" title="class in be.imgn.inject">Key</a>&lt;?&gt;, <a href="../Provider.html" title="interface in be.imgn.inject">Provider</a>&lt;?&gt;&gt;&nbsp;overrides)</span></div>
-<div class="block">Creates a context loaded from all registered services, with <code>overrides</code> shadowing discovered bindings.</div>
+<div class="block">Creates a context loaded from all registered services, with <code>overrides</code> shadowing discovered bindings. Its
+conditions read system properties.</div>
 <dl class="notes">
 <dt>Parameters:</dt>
 <dd><code>overrides</code> - providers that replace any discovered binding for the same key; primarily a test seam</dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="&lt;init&gt;(java.util.Map,java.util.Map)">
+<h3>DefaultContext</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="element-name">DefaultContext</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Map.html" title="class or interface in java.util" class="external-link">Map</a>&lt;<a href="../Key.html" title="class in be.imgn.inject">Key</a>&lt;?&gt;, <a href="../Provider.html" title="interface in be.imgn.inject">Provider</a>&lt;?&gt;&gt;&nbsp;overrides,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Map.html" title="class or interface in java.util" class="external-link">Map</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>,<wbr><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&gt;&nbsp;properties)</span></div>
+<div class="block">Creates a context loaded from all registered services, with <code>overrides</code> shadowing discovered bindings and
+its own <code>properties</code> for its conditions. A condition reads a property from <code>properties</code> first and
+falls back to the system property of the same name.</div>
+<dl class="notes">
+<dt>Parameters:</dt>
+<dd><code>overrides</code> - providers that replace any discovered binding for the same key; primarily a test seam</dd>
+<dd><code>properties</code> - this context's own properties, by name</dd>
+<dt>Throws:</dt>
+<dd><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/NullPointerException.html" title="class or interface in java.lang" class="external-link">NullPointerException</a></code> - if <code>overrides</code> or <code>properties</code>, or any name or value of
+    <code>properties</code>, is <code>null</code></dd>
+<dt>Since:</dt>
+<dd>0.2.1</dd>
 </dl>
 </div>
 </section>

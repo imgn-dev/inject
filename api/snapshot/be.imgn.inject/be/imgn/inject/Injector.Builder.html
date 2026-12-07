@@ -62,6 +62,8 @@ loadScripts(document, 'script');</script>
 <li><a href="#bind(be.imgn.inject.Key,T)" tabindex="0">bind(Key, T)</a></li>
 <li><a href="#bindProvider(java.lang.Class,be.imgn.inject.Provider)" tabindex="0">bindProvider(Class, Provider)</a></li>
 <li><a href="#bindProvider(be.imgn.inject.Key,be.imgn.inject.Provider)" tabindex="0">bindProvider(Key, Provider)</a></li>
+<li><a href="#property(java.lang.String,java.lang.String)" tabindex="0">property(String, String)</a></li>
+<li><a href="#properties(java.util.Map)" tabindex="0">properties(Map)</a></li>
 <li><a href="#build()" tabindex="0">build()</a></li>
 </ol>
 </li>
@@ -86,7 +88,11 @@ loadScripts(document, 'script');</script>
 <span class="extends-implements">extends <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html" title="class or interface in java.lang" class="external-link">Object</a></span></div>
 <div class="block">Builds an <a href="Injector.html" title="interface in be.imgn.inject"><code>Injector</code></a> that overlays explicit instance bindings on top of the discovered graph. An override
 replaces any discovered binding for the same key, including where that key is an injected dependency of another
-bean, which makes it a convenient seam for substituting fakes in tests.</div>
+bean, which makes it a convenient seam for substituting fakes in tests.
+
+<p>The builder also holds the injector's own properties, which its conditions read before system properties (see
+<a href="ConditionalOnProperty.html" title="annotation interface in be.imgn.inject"><code>ConditionalOnProperty</code></a>). Two injectors in one JVM can so differ by condition without changing global
+state.</div>
 </div>
 </section>
 <section class="summary">
@@ -129,7 +135,19 @@ bean, which makes it a convenient seam for substituting fakes in tests.</div>
 <div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="Injector.html" title="interface in be.imgn.inject">Injector</a></code></div>
 <div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#build()" class="member-name-link">build</a>()</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
-<div class="block">Returns a new injector applying the configured overrides.</div>
+<div class="block">Returns a new injector applying the configured overrides and properties.</div>
+</div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="Injector.Builder.html" title="class in be.imgn.inject">Injector.Builder</a></code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#properties(java.util.Map)" class="member-name-link">properties</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Map.html" title="class or interface in java.util" class="external-link">Map</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>,<wbr><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&gt;&nbsp;entries)</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">Returns this builder, setting every entry of <code>entries</code> as a property of this injector, as
+<a href="#property(java.lang.String,java.lang.String)"><code>property(String, String)</code></a> does for each entry.</div>
+</div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="Injector.Builder.html" title="class in be.imgn.inject">Injector.Builder</a></code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#property(java.lang.String,java.lang.String)" class="member-name-link">property</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;name,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;value)</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">Returns this builder, setting property <code>name</code> to <code>value</code> for this injector's conditions.</div>
 </div>
 </div>
 </div>
@@ -225,14 +243,58 @@ bean, which makes it a convenient seam for substituting fakes in tests.</div>
 </section>
 </li>
 <li>
+<section class="detail" id="property(java.lang.String,java.lang.String)">
+<h3>property</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="Injector.Builder.html" title="class in be.imgn.inject">Injector.Builder</a></span>&nbsp;<span class="element-name">property</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;name,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;value)</span></div>
+<div class="block">Returns this builder, setting property <code>name</code> to <code>value</code> for this injector's conditions. A
+condition reads the injector's property first and falls back to the system property of the same name; a later
+value for the same name replaces an earlier one.</div>
+<dl class="notes">
+<dt>Parameters:</dt>
+<dd><code>name</code> - the property name</dd>
+<dd><code>value</code> - the property value</dd>
+<dt>Returns:</dt>
+<dd>this builder, setting property <code>name</code> to <code>value</code> for this injector's conditions</dd>
+<dt>Throws:</dt>
+<dd><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/NullPointerException.html" title="class or interface in java.lang" class="external-link">NullPointerException</a></code> - if <code>name</code> or <code>value</code> is <code>null</code></dd>
+<dt>Since:</dt>
+<dd>0.2.1</dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="properties(java.util.Map)">
+<h3>properties</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="Injector.Builder.html" title="class in be.imgn.inject">Injector.Builder</a></span>&nbsp;<span class="element-name">properties</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Map.html" title="class or interface in java.util" class="external-link">Map</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>,<wbr><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&gt;&nbsp;entries)</span></div>
+<div class="block">Returns this builder, setting every entry of <code>entries</code> as a property of this injector, as
+<a href="#property(java.lang.String,java.lang.String)"><code>property(String, String)</code></a> does for each entry.</div>
+<dl class="notes">
+<dt>Parameters:</dt>
+<dd><code>entries</code> - the properties to set, by name</dd>
+<dt>Returns:</dt>
+<dd>this builder, setting every entry of <code>entries</code> as a property of this injector</dd>
+<dt>Throws:</dt>
+<dd><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/NullPointerException.html" title="class or interface in java.lang" class="external-link">NullPointerException</a></code> - if <code>entries</code>, or any of its names or values, is <code>null</code>; no property
+    is set then</dd>
+<dt>Since:</dt>
+<dd>0.2.1</dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
 <section class="detail" id="build()">
 <h3>build</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="Injector.html" title="interface in be.imgn.inject">Injector</a></span>&nbsp;<span class="element-name">build</span>()</div>
-<div class="block">Returns a new injector applying the configured overrides.</div>
+<div class="block">Returns a new injector applying the configured overrides and properties.</div>
 <dl class="notes">
 <dt>Returns:</dt>
-<dd>a new injector applying the configured overrides</dd>
+<dd>a new injector applying the configured overrides and properties</dd>
 <dt>Throws:</dt>
 <dd><code><a href="UnsatisfiedDependencyException.html" title="class in be.imgn.inject">UnsatisfiedDependencyException</a></code> - if a bean depends on a key that neither a discovered factory nor an
     override binds; the message lists every such dependency. The dependencies of a bean of a child-local

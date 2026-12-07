@@ -84,7 +84,8 @@ loadScripts(document, 'script');</script>
   <li><a href="#havingValue()"><code>havingValue()</code></a> is set — matches only when the property equals it.
 </ul>
 
-<p>Properties come from the container's condition context (system properties by default).</div>
+<p>Properties come from the container's condition context: the injector's own properties first
+(<a href="Injector.Builder.html#property(java.lang.String,java.lang.String)"><code>Injector.Builder.property(String, String)</code></a>), then system properties.</div>
 </div>
 </section>
 <section class="summary">
