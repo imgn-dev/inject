@@ -7,8 +7,9 @@
 #   GPG signature, upload to the Central portal), commit and tag, set the next
 #   -SNAPSHOT version, commit, push, and create the GitHub release.
 #
-# Nothing becomes public until you press Publish in the Central portal:
-# autoPublish is false in be.imgn.parent:parent.
+# Central publishes the deployment as soon as it validates it, and the deploy
+# waits until it is published (autoPublish in the root POM). Nothing can then be
+# withdrawn.
 #
 # Credentials are prompted for and never written to disk. They live only in the
 # environment of the Maven process; scripts/release-settings.xml reads the
@@ -228,7 +229,7 @@ build() {
     "${MVN[@]}" -s "$ROOT/scripts/release-settings.xml" -Prelease -DskipTests -Dinvoker.skip=true \
         -Dgpg.keyname="$KEY_ID" deploy
     trap - ERR
-    ok 'uploaded; waiting in the portal'
+    ok 'published to Central'
 }
 
 tag_and_bump() {
@@ -312,7 +313,8 @@ release_main() {
 
     bold 'Ready'
     info "Release $RELEASE_VERSION, then $NEXT_VERSION-SNAPSHOT, signed with $KEY_ID."
-    info 'This uploads signed artifacts to the Central portal, then tags and pushes.'
+    info 'This publishes signed artifacts to Maven Central, then tags and pushes.'
+    info 'Once Central has validated them, nothing can be withdrawn.'
     confirm 'Release now?'
 
     build
@@ -320,19 +322,18 @@ release_main() {
 
     if [[ $DRY_RUN == yes ]]; then
         bold 'Dry run passed'
-        info "A release would now be in the staging area: $PORTAL"
+        info "A release would now be published on Central: $PORTAL"
         portal_contents
         info 'Nothing was uploaded, committed, tagged or pushed.'
         return
     fi
 
-    bold "Released $RELEASE_VERSION to the staging area"
+    bold "Released $RELEASE_VERSION to Maven Central"
     info "Open $PORTAL"
     portal_contents
-    info 'Inspect the files, then press Publish. That button is the point of no return.'
 }
 
-# What the staging area holds after the upload.
+# What the deployment holds.
 portal_contents() {
     info "Expect ONE deployment, be.imgn.inject:$RELEASE_VERSION, holding four components:"
     info '  inject-parent                       pom only'

@@ -56,9 +56,12 @@ the release version and the next development version, both
 7. publishes the API documentation of the version and the guide on GitHub
    Pages, through the API docs workflow (see [Documentation](#documentation)).
 
-`autoPublish` is false: the deployment waits in the
-[Central portal](https://central.sonatype.com/publishing/deployments) until a
-human presses **Publish**. One deployment holds four components:
+`autoPublish` is true and `waitUntil` is `published`, in the root POM: Central
+publishes the deployment as soon as it validates it, and the deploy waits until
+it is published, for up to an hour, so a release is tagged only once it is on
+Central. Nothing can then be withdrawn. The
+[Central portal](https://central.sonatype.com/publishing/deployments) lists the
+deployment, which holds four components:
 
 | Artifact | Published files |
 |---|---|

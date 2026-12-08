@@ -97,8 +97,10 @@ jobs:
         # -Prelease (from be.imgn.parent:parent) rejects SNAPSHOT versions and
         # dependencies, attaches sources and javadoc, signs with GPG, and hands
         # the bundle to central-publishing-maven-plugin. The example modules are
-        # excluded from the bundle in the root POM. autoPublish is false, so the
-        # deployment waits in the Central portal for a human to release it.
+        # excluded from the bundle in the root POM. autoPublish is true and
+        # waitUntil is published (root POM): Central publishes the deployment as
+        # soon as it is valid, and this step ends only once it is published, so
+        # the release is tagged only then.
         #
         # skipTests and invoker.skip: the Verify step above already ran every
         # test. This step publishes; it does not test.
@@ -130,9 +132,8 @@ jobs:
           gh release create 'v${{ inputs.releaseVersion }}' \
             --title 'v${{ inputs.releaseVersion }}' --generate-notes
 
-  # Built from the tag, so it does not wait for the deployment to be published
-  # in the Central portal. If it never is, remove the documentation with the
-  # API docs workflow.
+  # Built from the tag, which the release job creates only once Central has
+  # published the deployment.
   docs:
     needs: release
     permissions:
