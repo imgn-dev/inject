@@ -5,6 +5,8 @@ the order the changes landed, each referencing its commits.
 
 ## 0.2.1 — 2026-12-08
 
+Release commit: [61b1f2c](https://github.com/imgn-dev/inject/commit/61b1f2c).
+
 - **Parameterized `@Provides` results.** A `@Provides` method returning a
   parameterized type, such as `Set<Descriptor>` or `Map<String, Descriptor>`,
   got a factory of the raw type, so builds with `-Xlint:all -Werror` failed.
