@@ -204,21 +204,38 @@ setup_key() {
 }
 
 set_secrets() {
-    bold '4. Repository secrets'
-    local existing
-    existing=$(gh secret list --repo "$REPO" --json name --jq '.[].name' 2>/dev/null || true)
+    bold '4. Organization secrets'
+    # The secrets live in the organization, so that every repository in it
+    # releases with the same token and key.
+    local org=${REPO%%/*} existing repo_id
+    existing=$(gh secret list --org "$org" --json name --jq '.[].name' 2>/dev/null) \
+        || die "Cannot list the secrets of $org: gh needs the admin:org scope (gh auth refresh -s admin:org)."
+    repo_id=$(gh api "repos/$REPO" --jq .id) || die "Cannot read $REPO."
+
+    # An existing secret restricted to selected repositories must include this one.
+    grant() {
+        local name=$1
+        [[ $(gh api "orgs/$org/actions/secrets/$name" --jq .visibility) == selected ]] || return 0
+        if gh api "orgs/$org/actions/secrets/$name/repositories" --paginate \
+               --jq '.repositories[].id' | grep -qx "$repo_id"; then
+            return 0
+        fi
+        gh api --silent -X PUT "orgs/$org/actions/secrets/$name/repositories/$repo_id"
+        ok "$name now visible to $REPO"
+    }
 
     set_secret() {
         local name=$1 prompt=$2 value
         if grep -qx "$name" <<<"$existing"; then
-            info "$name already set — skipping. Delete it in GitHub to replace."
+            info "$name already set in $org — skipping. Delete it in GitHub to replace."
+            grant "$name"
             return
         fi
         # -s: never echoed, never in shell history, never written to disk.
         read -r -s -p "  $prompt: " value
         printf '\n'
         [[ -n $value ]] || die "$name cannot be empty."
-        printf '%s' "$value" | gh secret set "$name" --repo "$REPO"
+        printf '%s' "$value" | gh secret set "$name" --org "$org" --visibility all
         unset value
         ok "$name set"
     }
@@ -228,7 +245,8 @@ set_secrets() {
     set_secret GPG_PASSPHRASE         "Passphrase for key $KEY_ID"
 
     if grep -qx GPG_PRIVATE_KEY <<<"$existing"; then
-        info 'GPG_PRIVATE_KEY already set — skipping.'
+        info "GPG_PRIVATE_KEY already set in $org — skipping."
+        grant GPG_PRIVATE_KEY
     else
         local exported
         info "Unlocking key $KEY_ID. gpg will ask for THAT key's passphrase."
@@ -237,7 +255,7 @@ set_secrets() {
         exported=$(gpg --armor --export-secret-keys "$KEY_ID") || true
         looks_like_private_key "$exported" \
             || die "Export of $KEY_ID produced no key. Wrong passphrase, or gpg could not prompt."
-        printf '%s' "$exported" | gh secret set GPG_PRIVATE_KEY --repo "$REPO"
+        printf '%s' "$exported" | gh secret set GPG_PRIVATE_KEY --org "$org" --visibility all
         unset exported
         ok 'GPG_PRIVATE_KEY set'
     fi

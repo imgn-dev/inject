@@ -76,7 +76,7 @@ SPI, are built but excluded from the bundle (`excludeArtifacts` in the root
 POM).
 
 `scripts/publish.sh <releaseVersion> <nextVersion>` walks through the one-time
-setup below (signing key, keyserver, repository secrets, a vault copy of the
+setup below (signing key, keyserver, organization secrets, a vault copy of the
 key), then starts the workflow and watches it. Every step detects what is
 already done, so it is safe to re-run.
 
@@ -122,8 +122,8 @@ upload has succeeded, nothing is rolled back.
 
 The `be.imgn` releases so far were signed by key `81F8496A2F65610C`
 (RSA 4096, *The IMGN developers &lt;imgn@imgn.be&gt;*, on keyserver.ubuntu.com).
-Its private half exists only as the `GPG_PRIVATE_KEY` secret of
-`imgn-dev/imgn-parent`, which GitHub never returns, and in the vault bundle
+Its private half exists only as the `GPG_PRIVATE_KEY` secret of the
+`imgn-dev` organization, which GitHub never returns, and in the vault bundle
 `publish.sh` offered to write. To reuse it, `gpg --import` that bundle
 before running the script. Otherwise the script generates a new key and sends
 it to the keyserver: Central accepts any key it can find there, so a new key
@@ -135,7 +135,10 @@ The wrapper uses Maven 3.10.0, the minimum the parent requires. Under it,
 manages it: 0.11.0 bundles local-repository metadata, and Central rejects the
 deployment.
 
-### Required repository secrets
+### Required organization secrets
+
+The release workflow reads these secrets of the `imgn-dev` organization, shared
+by every repository that publishes under `be.imgn`:
 
 | Secret | What it is |
 |---|---|
@@ -145,8 +148,7 @@ deployment.
 | `GPG_PASSPHRASE` | Passphrase for that key |
 
 The public half of the signing key must be on a keyserver, or Central rejects
-the bundle. The key and token that publish `be.imgn.parent` can be reused:
-both projects publish under the same `be.imgn` namespace.
+the bundle.
 
 ### Before the first publish
 
@@ -159,4 +161,7 @@ both projects publish under the same `be.imgn` namespace.
   as `github-actions[bot]`. *Settings → Actions → General → Workflow
   permissions* must allow read and write, and branch protection on `main`, if
   any, must let the bot push.
-- **Secrets.** Set the four above, with `scripts/publish.sh` or by hand.
+- **Secrets.** The four above, set in the `imgn-dev` organization and visible
+  to this repository, with `scripts/publish.sh` or by hand. A secret
+  restricted to selected repositories must list this one; `publish.sh` adds
+  it, which needs `gh` with the `admin:org` scope.
