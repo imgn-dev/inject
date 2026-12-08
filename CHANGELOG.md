@@ -3,8 +3,30 @@
 One section per release, newest first. Within a section, entries are listed in
 the order the changes landed, each referencing its commits.
 
-## Unreleased
+## 0.2.1 — 2026-12-08
 
+- **Parameterized `@Provides` results.** A `@Provides` method returning a
+  parameterized type, such as `Set<Descriptor>` or `Map<String, Descriptor>`,
+  got a factory of the raw type, so builds with `-Xlint:all -Werror` failed.
+  The factory is now parameterized like the method's result.
+  ([0cb06ca](https://github.com/imgn-dev/inject/commit/0cb06ca))
+- **Generic beans and assisted types.** Generated code named a generic bean,
+  the host of an instance `@Provides` method, or an assisted type by its raw
+  type, which raised rawtypes and unchecked warnings. It now names it
+  parameterized by the bounds of its type parameters (`Box<Number>` for
+  `Box<T extends Number>`, `Object` when unbounded).
+  ([254a9bb](https://github.com/imgn-dev/inject/commit/254a9bb))
+- **Primitive and `void` `@Provides` results.** A `@Provides` method returning
+  a primitive got a factory that did not compile. It now binds the primitive's
+  key, which an injection point of that primitive type resolves: `@Provides int
+  port()` satisfies an `int` parameter, not an `Integer` one. A method
+  returning `void` is now reported as an error.
+  ([f695890](https://github.com/imgn-dev/inject/commit/f695890))
+- **Private `@Provides` methods are rejected.** Generated code cannot call a
+  private `@Provides` method, assisted recipes included. The processor now
+  reports it as an error on the method instead of producing a factory that
+  does not compile.
+  ([e2601df](https://github.com/imgn-dev/inject/commit/e2601df))
 - **Per-injector condition properties.** `Injector.builder()` gains
   `property(name, value)` and `properties(map)`. Conditions such as
   `@ConditionalOnProperty` read the injector's own properties first, then the
