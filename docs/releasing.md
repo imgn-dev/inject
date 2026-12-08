@@ -15,9 +15,6 @@ downloads everything the child builds need, which is what lets them pass on a
 runner that starts with an empty `~/.m2`. A plugin added to an IT project must
 be pinned the same way.
 
-`.github/dependabot.yml` opens weekly pull requests for Maven dependencies and
-GitHub Actions.
-
 ## Documentation
 
 `.github/workflows/docs.yml` publishes to the `gh-pages` branch, served at
