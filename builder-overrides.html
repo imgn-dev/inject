@@ -64,6 +64,9 @@ rebuilds the discovered bean an override replaced.</p>
 <ul>
 <li><code>bind(...)</code> — a fixed instance, returned for every resolution.</li>
 <li><code>bindProvider(...)</code> — a provider consulted on every resolution.</li>
+<li><code>property(...)</code> and <code>properties(...)</code> — the injector's own properties, read
+by <a href="conditional-beans.html#where-properties-come-from">conditions</a> before system
+properties. A child builder has none, since a child evaluates no conditions.</li>
 </ul>
 <p>A binding does not need a discovered binding to replace: it also supplies a
 dependency nothing else binds, such as a configuration record built in <code>main</code>.

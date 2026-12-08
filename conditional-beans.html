@@ -61,12 +61,27 @@ public final class PremiumFeature {
 <pre><code class="language-java">// property unset: the bean does not exist
 Injector.create().getBeanDefinition(Key.of(PremiumFeature.class)); // Optional.empty()
 
-System.setProperty(&quot;examples.premium&quot;, &quot;true&quot;);
-Injector.create().getInstance(PremiumFeature.class); // resolves
+Injector.builder()
+        .property(&quot;examples.premium&quot;, &quot;true&quot;)
+        .build()
+        .getInstance(PremiumFeature.class); // resolves
 </code></pre>
 <p>Its attributes: <code>value</code> names the property, <code>havingValue</code> is the required
 value (empty means &quot;any value&quot;), and <code>matchIfMissing</code> makes an absent property
-count as a match. Properties are read from system properties.</p>
+count as a match.</p>
+<h3 id="where-properties-come-from">Where properties come from</h3>
+<p>A condition reads the injector's own property first, set with
+<code>Injector.builder().property(name, value)</code> or <code>.properties(map)</code>, and falls
+back to the system property of the same name. <code>Injector.create()</code> has no
+properties of its own, so it reads system properties only:</p>
+<pre><code class="language-java">System.setProperty(&quot;examples.premium&quot;, &quot;true&quot;);
+Injector.create().getInstance(PremiumFeature.class); // resolves
+</code></pre>
+<p>Because an injector's properties are its own, two injectors in one JVM can
+differ by condition, a client and a server for instance, and tests that vary a
+property need not change global state. A later value for the same name
+replaces an earlier one. A <a href="child-injectors.html">child injector</a> evaluates no
+conditions, so it has no properties.</p>
 <h3 id="custom-conditions">Custom conditions</h3>
 <p>A condition is a pair, mirroring how <a href="scopes.html">scopes</a> work: an annotation
 meta-annotated with <code>@ConditioningAnnotation</code>, and a <code>Condition</code>

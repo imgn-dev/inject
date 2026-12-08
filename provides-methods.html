@@ -93,6 +93,9 @@ finish the object.</li>
 There is no priority order between competing bindings.</li>
 <li>The host of an instance <code>@Provides</code> method must itself be constructible by
 the framework, which makes static methods the simpler default.</li>
+<li>A <code>@Provides</code> method must not be private, and must return a value. A
+primitive result binds the primitive type: <code>@Provides int port()</code> satisfies
+an <code>int</code> injection point, not an <code>Integer</code> one.</li>
 </ul>
 
 </main>
