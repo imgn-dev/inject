@@ -453,7 +453,7 @@ final class ModelFactory {
         for (TypeMirror supertype : supertypes(type)) {
             MoreTypes.asTypeElement(supertype).ifPresent(declaring -> inherited.addAll(scopes(declaring)));
         }
-        return inherited;
+        return List.copyOf(inherited);
     }
 
     /**
@@ -1064,7 +1064,7 @@ final class ModelFactory {
                                     + "; it is not a supertype of the bean.");
                 }
             }
-            return result;
+            return List.copyOf(result);
         }
         List<TypeElement> hierarchy = supertypeClosure(bean, types);
         if (hierarchy.size() == 1 && !qualified) {
@@ -1115,7 +1115,7 @@ final class ModelFactory {
                                     + exposed + "; it is not a supertype of the produced type.");
                 }
             }
-            return result;
+            return List.copyOf(result);
         }
         if (qualified) {
             return List.of(TypeName.of(types.erasure(producedType)));
