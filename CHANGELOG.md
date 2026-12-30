@@ -3,6 +3,14 @@
 One section per release, newest first. Within a section, entries are listed in
 the order the changes landed, each referencing its commits.
 
+## Unreleased
+
+- **`register-factories` leaves an unchanged `module-info.class` untouched.**
+  The goal rewrote the descriptor on every build, even with the same bytes,
+  so an incremental build recompiled every module that depends on it. It now
+  writes the descriptor only when its content changes.
+  ([f37b6b7](https://github.com/imgn-dev/inject/commit/f37b6b7))
+
 ## 0.2.1 — 2026-12-08
 
 Release commit: [61b1f2c](https://github.com/imgn-dev/inject/commit/61b1f2c).
