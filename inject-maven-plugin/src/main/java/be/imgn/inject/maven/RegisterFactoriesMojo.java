@@ -21,9 +21,10 @@ import org.jspecify.annotations.Nullable;
  * factories. When it has none, a descriptor is generated. Either way only the compiled output is written: the project's
  * sources are never modified, so the file the developer reads stays the file they wrote.
  *
- * <p>The goal is idempotent — an existing {@code provides} clause for the factory service is replaced, not appended to.
- * On the classpath (no modules involved) it is harmless: {@code ServiceLoader} still reads the
- * {@code META-INF/services} file the processor writes.
+ * <p>The goal is idempotent — an existing {@code provides} clause for the factory service is replaced, not appended to,
+ * and a descriptor that already provides the current factories is not written again, so an incremental build of a
+ * dependent module does not see a changed dependency. On the classpath (no modules involved) it is harmless:
+ * {@code ServiceLoader} still reads the {@code META-INF/services} file the processor writes.
  */
 @Mojo(name = "register-factories", defaultPhase = LifecyclePhase.PROCESS_CLASSES, threadSafe = true)
 public class RegisterFactoriesMojo extends AbstractMojo {
@@ -80,6 +81,8 @@ public class RegisterFactoriesMojo extends AbstractMojo {
         if (Files.isRegularFile(moduleInfo)) {
             if (ModuleInfoPatcher.addProvides(moduleInfo, providers)) {
                 getLog().info("inject: registered " + count + " providers in module-info");
+            } else {
+                getLog().debug("inject: module-info already provides the " + count + " providers, left untouched");
             }
             return;
         }

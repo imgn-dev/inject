@@ -7,6 +7,9 @@ import java.lang.module.ModuleDescriptor;
 import java.lang.module.ModuleDescriptor.Provides;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.attribute.FileTime;
+import java.time.Instant;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -92,6 +95,72 @@ class ModuleInfoPatcherTest {
         ModuleInfoPatcher.addProvides(file, providers);
 
         assertThat(Files.readAllBytes(file)).isEqualTo(first);
+    }
+
+    @Test
+    void leavesAnAlreadyPatchedDescriptorUnwritten() throws IOException {
+        Path file = moduleInfo("example.module", Map.of());
+        var providers = new LinkedHashMap<String, List<String>>();
+        providers.put(FACTORY, List.of("example.$Bar$$Factory", "example.$Foo$$Factory"));
+        providers.put(SCOPE, List.of("example.ThreadScope"));
+        ModuleInfoPatcher.addProvides(file, providers);
+        byte[] patched = Files.readAllBytes(file);
+        var past = FileTime.from(Instant.parse("2026-01-01T00:00:00Z"));
+        Files.setLastModifiedTime(file, past);
+
+        assertThat(ModuleInfoPatcher.addProvides(file, providers)).isFalse();
+
+        assertThat(file).hasBinaryContent(patched);
+        assertThat(Files.getLastModifiedTime(file)).isEqualTo(past);
+    }
+
+    @Test
+    void writesAgainWhenAProviderIsAdded() throws IOException {
+        Path file = moduleInfo("example.module", Map.of());
+        ModuleInfoPatcher.addProvides(file, Map.of(FACTORY, List.of("example.$Foo$$Factory")));
+
+        assertThat(ModuleInfoPatcher.addProvides(
+                        file, Map.of(FACTORY, List.of("example.$Bar$$Factory", "example.$Foo$$Factory"))))
+                .isTrue();
+
+        assertThat(read(file).provides())
+                .singleElement()
+                .returns(List.of("example.$Bar$$Factory", "example.$Foo$$Factory"), Provides::providers);
+    }
+
+    @Test
+    void writesAgainWhenAProviderIsRemoved() throws IOException {
+        Path file = moduleInfo("example.module", Map.of());
+        ModuleInfoPatcher.addProvides(file, Map.of(FACTORY, List.of("example.$Bar$$Factory", "example.$Foo$$Factory")));
+
+        assertThat(ModuleInfoPatcher.addProvides(file, Map.of(FACTORY, List.of("example.$Foo$$Factory"))))
+                .isTrue();
+
+        assertThat(read(file).provides())
+                .singleElement()
+                .returns(List.of("example.$Foo$$Factory"), Provides::providers);
+    }
+
+    @Test
+    void movesAFrameworkClauseDeclaredBeforeOthersLastOnceThenLeavesItThere() throws IOException {
+        ClassWriter writer = new ClassWriter(0);
+        writer.visit(Opcodes.V21, Opcodes.ACC_MODULE, "module-info", null, null, null);
+        ModuleVisitor module = writer.visitModule("example.module", 0, null);
+        module.visitRequire("java.base", Opcodes.ACC_MANDATED, null);
+        module.visitProvide("be/imgn/inject/context/Factory", "example/$Foo$$Factory");
+        module.visitProvide("java/util/spi/ToolProvider", "example/OtherProvider");
+        module.visitEnd();
+        writer.visitEnd();
+        Path file = directory.resolve("module-info.class");
+        Files.write(file, writer.toByteArray());
+        Map<String, List<String>> providers = Map.of(FACTORY, List.of("example.$Foo$$Factory"));
+
+        assertThat(ModuleInfoPatcher.addProvides(file, providers)).isTrue();
+        assertThat(ModuleInfoPatcher.addProvides(file, providers)).isFalse();
+
+        assertThat(read(file).provides())
+                .extracting(Provides::service)
+                .containsExactlyInAnyOrder("java.util.spi.ToolProvider", FACTORY);
     }
 
     @Test

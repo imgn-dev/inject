@@ -30,7 +30,8 @@ The `register-factories` goal binds to `process-classes` by default.
 - **The project compiles a `module-info.class`** — the descriptor is patched to add a `provides` clause for each
   framework service (`Factory`, and `Scope` when a custom scope is registered), taken from the `META-INF/services`
   files. Any existing clause for those services is replaced, so rebuilds do not accumulate duplicates; clauses for
-  other services are left untouched.
+  other services are left untouched. A descriptor that already provides the current providers is not written again:
+  it keeps its modification time, so an incremental build does not recompile the modules that depend on it.
 - **The project has no descriptor** — one is generated, but only when `generateModuleInfo` is enabled. It requires
   `be.imgn.inject`, exports every package holding compiled classes, and provides the framework services.
 
